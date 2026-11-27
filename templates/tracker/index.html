@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}My Habits · Habit Tracker{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>Add a habit</h2>
+  <form method="post" class="add-form" novalidate>
+    {% csrf_token %}
+    {{ form.name }}
+    <button type="submit" class="btn btn-primary">Add</button>
+  </form>
+  {% for error in form.name.errors %}<small class="error">{{ error }}</small>{% endfor %}
+</section>
+
+<section class="card">
+  <h2>Completions in the last 7 days</h2>
+  <div class="chart-wrap"><canvas id="weeklyChart"></canvas></div>
+</section>
+
+<section>
+  <h2>My habits</h2>
+  {% if habits %}
+  <div class="habit-grid">
+    {% for habit in habits %}
+    <article class="card habit">
+      <h3>{{ habit.name }}</h3>
+      <p class="muted">Created {{ habit.created_at|date:"M d, Y" }}</p>
+      <div class="stats">
+        <div><strong>{{ habit.current_streak }}</strong><span>day streak &#128293;</span></div>
+        <div><strong>{{ habit.total_completions }}</strong><span>total</span></div>
+      </div>
+      <div class="actions">
+        {% if habit.checked_in_today %}
+          <button class="btn btn-done" disabled>&#10003; Done today</button>
+        {% else %}
+          <form method="post" action="{% url 'habit_checkin' habit.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Check in</button>
+          </form>
+        {% endif %}
+        <form method="post" action="{% url 'habit_delete' habit.pk %}"
+              onsubmit="return confirm('Delete this habit and all its check-ins?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+    <p class="card muted">No habits yet. Add your first one above!</p>
+  {% endif %}
+</section>
+
+{{ chart_json|json_script:"chart-data" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{% static 'tracker/js/chart.js' %}"></script>
+{% endblock %}
